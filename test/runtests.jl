@@ -1,0 +1,21 @@
+using QuantumClusterAlgebras
+using ClusterAlgebras
+using AbstractAlgebra
+using Test
+using Aqua
+
+@testset "QuantumClusterAlgebras.jl" begin
+    @testset "Aqua" begin
+        # persistent_tasks disabled: its subprocess re-resolves in an isolated
+        # temp env and can't find the unregistered local-path dep ClusterAlgebras.
+        Aqua.test_all(QuantumClusterAlgebras; ambiguities = false, persistent_tasks = false)
+        Aqua.test_ambiguities(QuantumClusterAlgebras)
+    end
+    include("test_quantum_torus.jl")
+    include("test_exact_division.jl")
+    include("test_compatible_pair.jl")
+    include("test_quantum_seed.jl")
+    include("test_quantum_mutation.jl")
+    include("test_specialization.jl")
+    include("test_show.jl")
+end

@@ -1,0 +1,143 @@
+# Berenstein–Zelevinsky compatible pairs (B̃, Λ) and their mutation.
+# Convention ledger:
+#   • B̃ = quiver.B[:, 1:n] - the m×n extended exchange matrix in
+#     ClusterAlgebras.jl's orientation (B[i,j] > 0 means arrows i → j; the
+#     exchange relation reads column k).
+#   • Compatibility: B̃ᵀΛ = (D | 0) with D = diag(d) positive - the standard
+#     BZ sign.  D is DERIVED from the pair, and coincides with the quiver's
+#     symmetrizer.
+#   • Mutation: B̃' by Fomin–Zelevinsky matrix mutation (delegated to
+#     ClusterAlgebras.mutate), Λ' = E_εᵀ Λ E_ε - independent of ε = ±1.
+
+"""
+    CompatiblePair(q::Quiver, Λ::Matrix{Int})
+
+A compatible pair in the sense of Berenstein–Zelevinsky: the quiver's extended
+exchange matrix `B̃` (all `m` vertices × the `n` mutable columns) together with
+a skew-symmetric `m×m` integer form `Λ` satisfying `B̃ᵀΛ = (D | 0)` with `D` a
+positive diagonal matrix.  `D` is derived and stored as the vector `d`; it
+always symmetrizes the principal part of `B̃`.
+
+Throws [`IncompatiblePair`](@ref) naming the violated condition.  Mutate with
+[`mutate`](@ref); compatibility is preserved with the same `D`.
+"""
+struct CompatiblePair
+    quiver::Quiver
+    lambda::Matrix{Int}
+    d::Vector{Int}
+
+    function CompatiblePair(q::Quiver, lambda::Matrix{Int})
+        err = _compatibility_violation(q, lambda)
+        err === nothing || throw(err)
+        n = q.n_mutable
+        P = transpose(q.B[:, 1:n]) * lambda
+        return new(q, copy(lambda), [P[i, i] for i in 1:n])
+    end
+end
+
+function _compatibility_violation(q::Quiver, lambda::Matrix{Int})
+    m = q.n_mutable + q.n_frozen
+    n = q.n_mutable
+    size(lambda) == (m, m) || return IncompatiblePair(
+        "Λ must be $m×$m for a quiver on $m vertices, got $(size(lambda))")
+    for i in 1:m, j in i:m
+        lambda[i, j] == -lambda[j, i] || return IncompatiblePair(
+            "Λ is not skew-symmetric at ($i,$j)")
+    end
+    P = transpose(q.B[:, 1:n]) * lambda
+    for i in 1:n, j in (n + 1):m
+        P[i, j] == 0 || return IncompatiblePair(
+            "(B̃ᵀΛ)[$i,$j] = $(P[i, j]) ≠ 0 on a frozen column - B̃ᵀΛ must be (D | 0)")
+    end
+    for i in 1:n, j in 1:n
+        i == j && continue
+        P[i, j] == 0 || return IncompatiblePair(
+            "(B̃ᵀΛ)[$i,$j] = $(P[i, j]) ≠ 0 off the diagonal - B̃ᵀΛ must be (D | 0)")
+    end
+    for i in 1:n
+        P[i, i] > 0 || return IncompatiblePair(
+            "(B̃ᵀΛ)[$i,$i] = $(P[i, i]) ≤ 0 - D must be positive")
+    end
+    return nothing
+end
+
+"""
+    is_compatible_pair(q::Quiver, Λ::Matrix{Int}) → Bool
+
+Whether `(B̃, Λ)` is a Berenstein–Zelevinsky compatible pair
+(see [`CompatiblePair`](@ref)).
+"""
+is_compatible_pair(q::Quiver, lambda::Matrix{Int}) =
+    _compatibility_violation(q, lambda) === nothing
+
+"""
+    exchange_matrix(p::CompatiblePair) → Matrix{Int}
+
+The `m×n` extended exchange matrix `B̃` (a copy).
+"""
+exchange_matrix(p::CompatiblePair) = p.quiver.B[:, 1:p.quiver.n_mutable]
+
+"""
+    lambda_matrix(p::CompatiblePair) → Matrix{Int}
+
+The skew form `Λ` (a copy).
+"""
+lambda_matrix(p::CompatiblePair) = copy(p.lambda)
+
+"""
+    symmetrizers(p::CompatiblePair) → Vector{Int}
+
+The diagonal of `D = B̃ᵀΛ` restricted to the mutable block - the positive
+integers `d` that symmetrize the principal part of `B̃`.
+"""
+symmetrizers(p::CompatiblePair) = copy(p.d)
+
+Base.:(==)(p::CompatiblePair, r::CompatiblePair) =
+    p.quiver == r.quiver && p.lambda == r.lambda
+Base.hash(p::CompatiblePair, h::UInt) = hash(p.lambda, hash(p.quiver, h))
+
+# BZ elementary matrices: B̃' = E_ε B̃ F_ε and Λ' = E_εᵀ Λ E_ε, entries read
+# from the CURRENT B̃.  E_ε is m×m (acts on rows/vertices), F_ε is n×n (acts
+# on mutable columns).
+function _bz_E(q::Quiver, k::Int, eps::Int)
+    m = q.n_mutable + q.n_frozen
+    E = zeros(Int, m, m)
+    for i in 1:m
+        E[i, i] = 1
+    end
+    E[k, k] = -1
+    for i in 1:m
+        i == k && continue
+        E[i, k] = max(0, -eps * q.B[i, k])
+    end
+    return E
+end
+
+function _bz_F(q::Quiver, k::Int, eps::Int)
+    n = q.n_mutable
+    Fm = zeros(Int, n, n)
+    for j in 1:n
+        Fm[j, j] = 1
+    end
+    Fm[k, k] = -1
+    for j in 1:n
+        j == k && continue
+        Fm[k, j] = max(0, eps * q.B[k, j])
+    end
+    return Fm
+end
+
+"""
+    mutate(p::CompatiblePair, k::Int) → CompatiblePair
+
+Mutate the compatible pair at mutable vertex `k`: `B̃` by Fomin–Zelevinsky
+matrix mutation and `Λ' = E_εᵀ Λ E_ε` (the result is independent of the sign
+`ε`).  Compatibility is preserved with the same `D`; the constructor
+re-validates it.  Vertex validation is the quiver's (`InvalidVertex`,
+`FrozenVertexMutation`).
+"""
+function ClusterAlgebras.mutate(p::CompatiblePair, k::Int)
+    q_new = mutate(p.quiver, k)
+    E = _bz_E(p.quiver, k, 1)
+    return CompatiblePair(q_new, transpose(E) * p.lambda * E)
+end

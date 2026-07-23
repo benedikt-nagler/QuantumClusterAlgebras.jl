@@ -1,0 +1,15 @@
+name = "QuantumClusterAlgebras"
+uuid = "9f512443-64d5-468f-9ce9-3189d224c32e"
+version = "0.1.0"
+authors = ["Benedikt Nagler <benedikt.nagler@protonmail.com>"]
+
+[deps]
+AbstractAlgebra = "c3fe647b-3220-5bb0-a1ea-a7954cac585d"
+ClusterAlgebras = "8a79f08c-43aa-40ef-a276-b8dea658c9b1"
+PrecompileTools = "aea7be01-6a6a-4083-8856-8a6e6704d82a"
+
+[compat]
+AbstractAlgebra = "0.50"
+ClusterAlgebras = "0.1"
+PrecompileTools = "1"
+julia = "1.10"
