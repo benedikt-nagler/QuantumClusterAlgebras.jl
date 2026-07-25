@@ -6,23 +6,20 @@
 Quantum cluster algebras in Julia: compatible pairs, quantum tori, and quantum seed
 mutation, following Berenstein and Zelevinsky.
 
-A quantum cluster algebra deforms the cluster variables into $q$-commuting variables. A
-*quantum seed* is a compatible pair $(\tilde{B}, \Lambda)$ — an exchange matrix $\tilde{B}$
-and a skew-symmetric form $\Lambda$ with $\tilde{B}^{\mathsf{T}}\Lambda = (D \mid 0)$ for a
-positive diagonal $D$ — together with the based quantum torus it defines, where the
-monomials satisfy
+A quantum cluster algebra deforms the cluster variables into $q$-commuting ones. A *quantum
+seed* is a compatible pair $(\tilde{B}, \Lambda)$ - an exchange matrix and a skew-symmetric
+form with $\tilde{B}^{\mathsf{T}}\Lambda = (D \mid 0)$ for a positive diagonal $D$ - together
+with the based quantum torus it defines, where
 
 $$X^a X^b = q^{\Lambda(a,b)} X^b X^a.$$
 
 Mutation updates $\tilde{B}$ by the Fomin–Zelevinsky rule, $\Lambda$ by the
-Berenstein–Zelevinsky elementary transformation, and each variable by a $q$-deformed
-exchange relation. As in the classical case every quantum cluster variable is a Laurent
-polynomial in any initial quantum cluster — the quantum Laurent phenomenon.
+Berenstein–Zelevinsky transformation, and each variable by a $q$-deformed exchange relation,
+so that every quantum cluster variable stays a Laurent polynomial in any initial cluster.
 
-The package works over $\mathbb{Q}(v)$ with $v = q^{1/2}$ via
-[AbstractAlgebra.jl](https://github.com/Nemocas/AbstractAlgebra.jl), so results are exact.
-Quantum seeds are immutable and `mutate` returns a new seed. The classical engine —
-quivers, matrix mutation, exchange relations — is
+Results are exact: the package works over $\mathbb{Q}(v)$, $v = q^{1/2}$, via
+[AbstractAlgebra.jl](https://github.com/Nemocas/AbstractAlgebra.jl), and quantum seeds are
+immutable. The classical engine is
 [ClusterAlgebras.jl](https://github.com/benedikt-nagler/ClusterAlgebras.jl); this package is
 the $q$-deformation on top of it and depends on nothing else.
 
@@ -63,21 +60,19 @@ quantum_cluster_variables(s5) == reverse(quantum_cluster_variables(s))   # true
 
 ## Functionality
 
-**Quantum tori.** `QuantumTorus(Λ)` is the based quantum torus on a skew-symmetric form,
-with elements as exact $\mathbb{Q}(v)$-combinations of monomials $X^a$. Ordinary arithmetic,
-inversion of monomials, the bar involution `bar` and its fixed points `is_bar_invariant`,
-and `divexact_right` for the division that drives mutation.
+**Quantum tori.** `QuantumTorus(Λ)` has elements as exact $\mathbb{Q}(v)$-combinations of
+monomials $X^a$, with arithmetic, monomial inversion, the bar involution `bar` and its fixed
+points, and `divexact_right` for the division that drives mutation.
 
 **Compatible pairs.** `CompatiblePair(q, Λ)` validates
-$\tilde{B}^{\mathsf{T}}\Lambda = (D \mid 0)$ and derives the symmetrizer $D$; skew-symmetrizable
-exchange matrices are supported throughout. `mutate` transforms the pair and preserves
-compatibility with the same $D$. `is_compatible_pair` tests a pair without constructing it.
+$\tilde{B}^{\mathsf{T}}\Lambda = (D \mid 0)$ and derives the symmetrizer $D$, for
+skew-symmetrizable exchange matrices throughout; `mutate` preserves compatibility with the
+same $D$, and `is_compatible_pair` tests a pair without constructing it.
 
 **Quantum seeds.** `quantum_seed(q)` builds the canonical quantization of the principal
-extension of a quiver, $\Lambda = \left(\begin{smallmatrix} 0 & -D \\ D & B^{\mathsf{T}}D \end{smallmatrix}\right)$.
-`mutate` at a vertex, a label, or along a sequence applies the quantum exchange relation,
-storing every cluster variable as an exact element of the initial quantum torus.
-`classical_limit` sends $q \to 1$ into the classical cluster algebra of ClusterAlgebras.jl.
+extension of a quiver. `mutate` at a vertex, a label, or along a sequence applies the quantum
+exchange relation, storing every cluster variable as an exact element of the initial quantum
+torus; `classical_limit` sends $q \to 1$ into the classical cluster algebra.
 
 ## Related packages
 
