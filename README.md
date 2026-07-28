@@ -25,10 +25,10 @@ the $q$-deformation on top of it and depends on nothing else.
 
 ## Installation
 
-Neither package is registered in General yet. From the Julia REPL:
+Not yet registered in General, but its core is, so Pkg resolves that by name. From the
+Julia REPL:
 
 ```julia
-pkg> add https://github.com/benedikt-nagler/ClusterAlgebras.jl
 pkg> add https://github.com/benedikt-nagler/QuantumClusterAlgebras.jl
 ```
 

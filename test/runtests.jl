@@ -7,7 +7,7 @@ using Aqua
 @testset "QuantumClusterAlgebras.jl" begin
     @testset "Aqua" begin
         # persistent_tasks disabled: its subprocess re-resolves in an isolated
-        # temp env and can't find the unregistered local-path dep ClusterAlgebras.
+        # temp env, which cannot see the dev'd local-path entry for ClusterAlgebras.
         Aqua.test_all(QuantumClusterAlgebras; ambiguities = false, persistent_tasks = false)
         Aqua.test_ambiguities(QuantumClusterAlgebras)
     end

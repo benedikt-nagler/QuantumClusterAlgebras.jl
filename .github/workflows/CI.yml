@@ -38,28 +38,20 @@ jobs:
         with:
           version: ${{ matrix.version }}
       - uses: julia-actions/cache@v2
-      # ClusterAlgebras.jl is not in the General registry, so Pkg cannot resolve
-      # it by name. Check it out and `develop` it by path.
-      - uses: actions/checkout@v4
-        with:
-          repository: benedikt-nagler/ClusterAlgebras.jl
-          path: deps/ClusterAlgebras.jl
-      - name: Develop unregistered dependencies
+      # ClusterAlgebras.jl resolves from the General registry under the `[compat]`
+      # bound. Only QuantumClusterAlgebras itself is unregistered, and
+      # test/Project.toml lists it, so the test environment needs it by path.
+      - name: Develop QuantumClusterAlgebras into the test environment
         run: |
           julia -e '
             using Pkg
-            core = PackageSpec(path = "deps/ClusterAlgebras.jl")
-            Pkg.activate(".")
-            Pkg.develop(core)
-            # test/Project.toml also lists QuantumClusterAlgebras itself, which
-            # is equally unregistered, so the test environment needs both by path.
             Pkg.activate("test")
-            Pkg.develop([core, PackageSpec(path = ".")])'
+            Pkg.develop(PackageSpec(path = "."))'
         shell: bash
       - uses: julia-actions/julia-buildpkg@v1
       # Run the test environment prepared above directly, rather than via
       # `julia-actions/julia-runtest` (`Pkg.test()`), which re-resolves the test
-      # environment and would lose the by-path entries for the unregistered deps.
+      # environment and would lose the by-path entry for the package itself.
       - name: Run tests
         run: julia --project=test --code-coverage=user test/runtests.jl
         shell: bash
