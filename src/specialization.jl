@@ -40,10 +40,6 @@ any mutation path, this equals the classical cluster of
 `mutate(Seed(q₀), path)` entrywise.
 """
 function classical_limit(s::QuantumSeed)
-    q0 = s.pair.quiver
-    for k in reverse(s.mutation_path)
-        q0 = mutate(q0, k)
-    end
-    s_cl = Seed(q0)
+    s_cl = Seed(initial_quiver(s))
     return [classical_limit(x, s_cl.cluster) for x in s.variables]
 end

@@ -97,6 +97,41 @@ The current skew form `Λ` of the seed's compatible pair (a copy).
 """
 lambda_matrix(s::QuantumSeed) = copy(s.pair.lambda)
 
+"""
+    initial_quiver(s::QuantumSeed) → ClusterAlgebras.Quiver
+
+The quiver of the seed the orbit started from, recovered by replaying the
+mutation path backwards (mutation is involutive).  The seed's torus is the
+quantum torus of *this* quiver, so every exponent vector produced by the
+package is read in the initial frame.
+"""
+function initial_quiver(s::QuantumSeed)
+    q0 = s.pair.quiver
+    for k in reverse(s.mutation_path)
+        q0 = mutate(q0, k)
+    end
+    return q0
+end
+
+"""
+    initial_pair(s::QuantumSeed) → CompatiblePair
+
+The compatible pair of the initial seed: [`initial_quiver`](@ref) together with
+the torus form `Λ` (which is fixed along the orbit).  Because `CompatiblePair`
+validates on construction, every call re-checks `B̃ᵀΛ = (D | 0)` for the
+un-mutated `B̃`.
+"""
+initial_pair(s::QuantumSeed) = CompatiblePair(initial_quiver(s), s.torus.lambda)
+
+"""
+    initial_exchange_matrix(s::QuantumSeed) → Matrix{Int}
+
+The initial extended exchange matrix `B̃₀` (`m × n`, mutable columns of the
+initial quiver).  Its `j`-th column is the exponent of the quantum ŷ-variable
+`Ŷ_j` (see [`quantum_y_hat`](@ref)).
+"""
+initial_exchange_matrix(s::QuantumSeed) = exchange_matrix(initial_pair(s))
+
 Base.getindex(s::QuantumSeed, k::Int) = s.variables[k]
 Base.length(s::QuantumSeed)           = length(s.variables)
 Base.iterate(s::QuantumSeed)          = iterate(s.variables)

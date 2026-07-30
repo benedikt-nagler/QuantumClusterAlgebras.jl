@@ -1,5 +1,5 @@
-# Berenstein–Zelevinsky compatible pairs (B̃, Λ) and their mutation.
-# Convention ledger:
+# Berenstein–Zelevinsky compatible pairs (B̃, Λ) and their mutation. [BZ05] §3
+# Convention ledger (each item pinned by an oracle in test_compatible_pair.jl):
 #   • B̃ = quiver.B[:, 1:n] - the m×n extended exchange matrix in
 #     ClusterAlgebras.jl's orientation (B[i,j] > 0 means arrows i → j; the
 #     exchange relation reads column k).
@@ -8,6 +8,13 @@
 #     symmetrizer.
 #   • Mutation: B̃' by Fomin–Zelevinsky matrix mutation (delegated to
 #     ClusterAlgebras.mutate), Λ' = E_εᵀ Λ E_ε - independent of ε = ±1.
+#   • The +D sign is kept deliberately, and does NOT have to agree with the skew
+#     form the cluster core puts on the *charge* lattice (`ks_dilog.jl` uses
+#     Λ = −D·B).  The two live on different lattices: D·B is skew for every
+#     skew-symmetrizable B, whereas Bᵀ alone is skew only in the simply-laced
+#     case, so +D is the convention that extends past B₂/G₂/F₄.  The bridge to
+#     the core's ordered words is Φ = bar, an algebra isomorphism, so factor
+#     order survives the crossing - nothing has to be reversed.
 
 """
     CompatiblePair(q::Quiver, Λ::Matrix{Int})
