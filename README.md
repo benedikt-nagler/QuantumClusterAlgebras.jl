@@ -3,8 +3,9 @@
 [![CI](https://github.com/benedikt-nagler/QuantumClusterAlgebras.jl/actions/workflows/CI.yml/badge.svg)](https://github.com/benedikt-nagler/QuantumClusterAlgebras.jl/actions/workflows/CI.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
-Quantum cluster algebras in Julia: compatible pairs, quantum tori, and quantum seed
-mutation, following Berenstein and Zelevinsky.
+Quantum cluster algebras in Julia: compatible pairs, quantum tori, quantum seed mutation,
+and the quantum separation formula - $q$-deformed $\hat{y}$-variables, g-vectors and
+F-polynomials - following Berenstein and Zelevinsky.
 
 A quantum cluster algebra deforms the cluster variables into $q$-commuting ones. A *quantum
 seed* is a compatible pair $(\tilde{B}, \Lambda)$ - an exchange matrix and a skew-symmetric
@@ -58,6 +59,19 @@ s5 = mutate(s, [1, 2, 1, 2, 1])
 quantum_cluster_variables(s5) == reverse(quantum_cluster_variables(s))   # true
 ```
 
+Each quantum cluster variable splits into a g-vector and an F-polynomial, and the quantum
+separation formula puts it back:
+
+```julia
+s = mutate(quantum_seed(Quiver(:A, 2)), [1, 2])
+
+quantum_gmatrix(s)                    # [-1 -1; 1 0]
+quantum_f_polynomial(s, 2)            # X[1, 1] + X[1, 0] + 1
+quantum_y_hat(s)[1]                   # the deformed ŷ₁
+
+quantum_separation_formula(s, 2) == s[2]    # true
+```
+
 ## Functionality
 
 **Quantum tori.** `QuantumTorus(Λ)` has elements as exact $\mathbb{Q}(v)$-combinations of
@@ -73,6 +87,18 @@ same $D$, and `is_compatible_pair` tests a pair without constructing it.
 extension of a quiver. `mutate` at a vertex, a label, or along a sequence applies the quantum
 exchange relation, storing every cluster variable as an exact element of the initial quantum
 torus; `classical_limit` sends $q \to 1$ into the classical cluster algebra.
+
+**Quantum $\hat{y}$-variables.** `quantum_y_torus` is the torus of the deformed y-variables,
+carrying the form $\Lambda_{\hat{y}} = D\tilde{B}$ - skew for *every* symmetrizer, not just
+in the simply-laced case. `quantum_y_hat(s)` gives the $\hat{y}_j$ themselves and
+`evaluate_y_hat` substitutes them into an element, with `lattice_map` as the form-checked
+monomial map $X^\alpha \mapsto X^{M\alpha}$ underneath.
+
+**Quantum g-vectors and F-polynomials.** `quantum_g_vector` / `quantum_gmatrix` and
+`quantum_f_polynomial` / `quantum_f_polynomials` split each quantum cluster variable the way
+the classical separation formula does, and `quantum_separation_formula` puts it back together.
+That last one is an identity in the initial quantum torus, so the suite checks it exactly
+rather than asserting it.
 
 ## Related packages
 
