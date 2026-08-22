@@ -34,19 +34,24 @@ jobs:
             version: nightly
     steps:
       - uses: actions/checkout@v4
+      # QuantumClusterAlgebras is developed against ClusterAlgebras.jl `main`, not its
+      # registered version, so CI checks out the core alongside and develops it by path.
+      # The registered v0.1.1 predates the skew-form guard these tests pin.
+      - uses: actions/checkout@v4
+        with:
+          repository: benedikt-nagler/ClusterAlgebras.jl
+          path: ClusterAlgebras.jl
       - uses: julia-actions/setup-julia@v2
         with:
           version: ${{ matrix.version }}
       - uses: julia-actions/cache@v2
-      # ClusterAlgebras.jl resolves from the General registry under the `[compat]`
-      # bound. Only QuantumClusterAlgebras itself is unregistered, and
-      # test/Project.toml lists it, so the test environment needs it by path.
-      - name: Develop QuantumClusterAlgebras into the test environment
+      - name: Develop QuantumClusterAlgebras and the core into the test environment
         run: |
           julia -e '
             using Pkg
             Pkg.activate("test")
-            Pkg.develop(PackageSpec(path = "."))'
+            Pkg.develop([PackageSpec(path = "ClusterAlgebras.jl"),
+                         PackageSpec(path = ".")])'
         shell: bash
       - uses: julia-actions/julia-buildpkg@v1
       # Run the test environment prepared above directly, rather than via

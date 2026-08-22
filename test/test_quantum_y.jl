@@ -49,25 +49,21 @@ _trunc(x, d) = Dict(a => c for (a, c) in x.terms if sum(a) <= d)
             end
         end
 
-        # G2 - the sign, and the fact that ClusterAlgebras.jl's Bᵀ is simply-laced only.
+        # G2 - the sign, and the fact that Bᵀ is simply-laced only while D·B is not.
         @testset "sign vs ClusterAlgebras.jl, Bᵀ not skew outside simply-laced" begin
-            for (letter, rank) in ((:A, 2), (:A, 3))
+            for (letter, rank) in ((:B, 2), (:G, 2))
+                Bᵀ = permutedims(Quiver(letter, rank).B)
+                @test Bᵀ != -transpose(Bᵀ)              # not a skew form
+            end
+            # ClusterAlgebras.jl carries Λ = −D·B, so the identity below is not
+            # simply-laced-only: it holds wherever the symmetrizer does.
+            for (letter, rank) in ((:A, 2), (:A, 3), (:B, 2), (:G, 2))
                 q   = Quiver(letter, rank)
                 seq = first(maximal_green_sequences(Seed(q)))
                 w   = quantum_dilog_word(q, seq)
                 @test w.skew == -transpose(w.skew)
                 @test lambda_matrix(quantum_y_torus(quantum_seed(q))) == -w.skew
-            end
-            for (letter, rank) in ((:B, 2), (:G, 2))
-                q  = Quiver(letter, rank)
-                Bᵀ = permutedims(q.B)
-                @test Bᵀ != -transpose(Bᵀ)              # not a skew form
-                # ClusterAlgebras.jl now refuses these outright; our D·B handles
-                # them.
-                seq = first(maximal_green_sequences(Seed(q)))
-                @test_throws ClusterAlgebras.InvalidArgument quantum_dilog_word(q, seq)
-                @test lambda_matrix(quantum_y_torus(quantum_seed(q))) ==
-                      Matrix(Diagonal(q.d) * q.B)
+                @test -w.skew == Matrix(Diagonal(q.d) * q.B)
             end
         end
 
