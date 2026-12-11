@@ -4,6 +4,16 @@
 # quantum Laurent phenomenon guarantees the quotient exists, which makes
 # every successful division a runtime check of that theorem.
 
+function _divexact_coeff(num, den)
+    try
+        return divexact(num, den)
+    catch e
+        e isa ArgumentError || rethrow()
+        throw(ExactDivisionFailure(
+            "coefficient $num is not divisible by $den in ZZ[v, v^-1]"))
+    end
+end
+
 """
     divexact_right(a::QuantumTorusElement, b::QuantumTorusElement)
 
@@ -19,16 +29,6 @@ the lex-largest remainder exponent strictly decreases inside a finite set, so
 the loop always terminates - either with a zero remainder or by leaving the
 box (no exact quotient).
 """
-function _divexact_coeff(num, den)
-    try
-        return divexact(num, den)
-    catch e
-        e isa ArgumentError || rethrow()
-        throw(ExactDivisionFailure(
-            "coefficient $num is not divisible by $den in ZZ[v, v^-1]"))
-    end
-end
-
 function divexact_right(a::QuantumTorusElement{RT, VT},
                         b::QuantumTorusElement{RT, VT}) where {RT, VT}
     _same_torus(a, b)

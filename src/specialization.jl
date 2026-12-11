@@ -1,11 +1,3 @@
-"""
-    classical_limit(x::QuantumTorusElement, cluster::AbstractVector)
-
-Specialize `v = q^{1/2} → 1`: map `Σ_a c_a X^a` to
-`Σ_a c_a|_{v=1} · ∏_i cluster[i]^{a_i}` in the (commutative) parent of the
-supplied `cluster` - typically the cluster variables of a
-`ClusterAlgebras.Seed`.
-"""
 function _eval_coeff_at_one(c, F)
     if c isa AbstractAlgebra.FracElem
         r1 = evaluate(denominator(c), 1)
@@ -16,6 +8,14 @@ function _eval_coeff_at_one(c, F)
     return F(evaluate(c, 1))
 end
 
+"""
+    classical_limit(x::QuantumTorusElement, cluster::AbstractVector)
+
+Specialize `v = q^{1/2} → 1`: map `Σ_a c_a X^a` to
+`Σ_a c_a|_{v=1} · ∏_i cluster[i]^{a_i}` in the (commutative) parent of the
+supplied `cluster` - typically the cluster variables of a
+`ClusterAlgebras.Seed`.
+"""
 function classical_limit(x::QuantumTorusElement, cluster::AbstractVector)
     length(cluster) == nvariables(x.torus) || throw(InvalidQuantization(
         "cluster has length $(length(cluster)); the torus has rank " *
