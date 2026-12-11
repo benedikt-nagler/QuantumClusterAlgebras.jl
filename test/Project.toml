@@ -2,5 +2,6 @@
 AbstractAlgebra = "c3fe647b-3220-5bb0-a1ea-a7954cac585d"
 Aqua = "4c88cf16-eb10-579e-8560-4a9242c79595"
 ClusterAlgebras = "8a79f08c-43aa-40ef-a276-b8dea658c9b1"
+LinearAlgebra = "37e2e46d-f89d-539d-b4ee-838fcccc9c8e"
 QuantumClusterAlgebras = "9f512443-64d5-468f-9ce9-3189d224c32e"
 Test = "8dfed614-e22c-5e08-85e1-65c5234f0b40"

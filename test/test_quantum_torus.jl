@@ -68,7 +68,10 @@
         @test bar(x * y) == bar(y) * bar(x)
         @test bar(bar(x)) == x
         # (1+v)X₁ is not bar-invariant, (v⁻¹+v)X₁ is
-        @test !is_bar_invariant((one(T.field) + v) * X[1])
+        @test !is_bar_invariant((one(coeff_ring(T)) + v) * X[1])
         @test is_bar_invariant((v^(-1) + v) * X[1])
+        # non-unit monomial is not invertible and non-Laurent right division is rejected
+        @test_throws NotInvertible inv((one(coeff_ring(T)) + v) * X[1])
+        @test_throws ExactDivisionFailure divexact_right(X[1], (one(coeff_ring(T)) + v) * X[1])
     end
 end

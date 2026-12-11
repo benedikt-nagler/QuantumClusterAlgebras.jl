@@ -56,9 +56,12 @@ function lattice_map(x::QuantumTorusElement, target::QuantumTorus,
             "algebra map"))
     out = Dict{Vector{Int}, _coeff_type(x)}()
     for (a, c) in x.terms
-        out[M * a] = c
+        g = M * a
+        acc = get(out, g, nothing)
+        newc = acc === nothing ? c : acc + c
+        iszero(newc) ? delete!(out, g) : (out[g] = newc)
     end
-    return QuantumTorusElement(target, out)
+    return _qt_elem(target, out)
 end
 
 """
@@ -70,8 +73,8 @@ of the seed's form to the ŷ-sublattice, hence independent of the mutation path.
 """
 function quantum_y_torus(s::QuantumSeed)
     p  = initial_pair(s)
-    n  = p.quiver.n_mutable
-    B0 = p.quiver.B[1:n, 1:n]
+    n  = n_mutable(p.quiver)
+    B0 = exchange_matrix(p)[1:n, 1:n]
     return QuantumTorus([p.d[i] * B0[i, j] for i in 1:n, j in 1:n])
 end
 

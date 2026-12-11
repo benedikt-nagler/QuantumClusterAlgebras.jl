@@ -1,13 +1,15 @@
 # Shared test helpers, included first by runtests.jl.
 
-# Coefficient in ℤ[v^{±1}]: denominator is ± a power of v.
-_is_laurent(c) = is_term(denominator(c)) &&
-                 isone(abs(leading_coefficient(denominator(c))))
+# Coefficient in ℤ[v^{±1}]: structural in LaurentPolyRing, or ±v^k denominator in Frac(ℤ[v]).
+_is_laurent(c::AbstractAlgebra.FracElem) =
+    is_term(denominator(c)) && isone(abs(leading_coefficient(denominator(c))))
+_is_laurent(c) = true
 
-# All numerator coefficients non-negative (with a ±v^k denominator).
-_is_positive(c) = _is_laurent(c) &&
-                  all(coeff(numerator(c), i) >= 0
-                      for i in 0:degree(numerator(c)))
+# All coefficients non-negative.
+_is_positive(c::AbstractAlgebra.FracElem) =
+    _is_laurent(c) && all(coeff(numerator(c), i) >= 0 for i in 0:degree(numerator(c)))
+_is_positive(c) =
+    all(coeff(c.poly, i) >= 0 for i in 0:degree(c.poly))
 
 # X_i X_j == q^{Λ_ij} X_j X_i for every pair of current variables.
 function _q_commutation_holds(s)

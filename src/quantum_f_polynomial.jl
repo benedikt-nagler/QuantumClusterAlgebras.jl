@@ -26,8 +26,8 @@
 # seeds with frozen vertices for the same reason).
 function _principal_data(s::QuantumSeed)
     p = initial_pair(s)
-    n = p.quiver.n_mutable
-    m = n + p.quiver.n_frozen
+    n = n_mutable(p.quiver)
+    m = nvertices(p.quiver)
     B0 = exchange_matrix(p)
     (m == 2n && B0[(n + 1):m, :] == [i == j ? 1 : 0 for i in 1:n, j in 1:n]) ||
         throw(InvalidQuantization(
@@ -53,8 +53,12 @@ function _g_exponent(s::QuantumSeed, k::Int, n::Int)
     return g
 end
 
-_check_mutable(s::QuantumSeed, k::Int, n::Int) =
-    1 <= k <= n || throw(ClusterAlgebras.InvalidVertex(k, length(s.variables)))
+function _check_mutable(s::QuantumSeed, k::Int, n::Int)
+    m = length(s.variables)
+    1 <= k <= m || throw(ClusterAlgebras.InvalidVertex(k, m))
+    k <= n || throw(ClusterAlgebras.FrozenVertexMutation(k, n))
+    return nothing
+end
 
 """
     quantum_g_vector(s::QuantumSeed, k::Int) → Vector{Int}
@@ -82,6 +86,7 @@ end
 
 function quantum_gmatrix(s::QuantumSeed)
     gs = quantum_g_vectors(s)
+    isempty(gs) && return zeros(Int, 0, 0)
     return reduce(hcat, gs)
 end
 
@@ -102,19 +107,20 @@ rather than silently accepted.  Requires the canonical principal quantization.
 function quantum_f_polynomial(s::QuantumSeed, k::Int)
     n, B0 = _principal_data(s)
     _check_mutable(s, k, n)
-    return _f_polynomial(s, k, n, B0)
+    return _f_polynomial(s, k, n, B0, quantum_y_torus(s))
 end
 
 function quantum_f_polynomials(s::QuantumSeed)
     n, B0 = _principal_data(s)
-    return [_f_polynomial(s, k, n, B0) for k in 1:n]
+    yt = quantum_y_torus(s)
+    return [_f_polynomial(s, k, n, B0, yt) for k in 1:n]
 end
 
-function _f_polynomial(s::QuantumSeed, k::Int, n::Int, B0::Matrix{Int})
+function _f_polynomial(s::QuantumSeed, k::Int, n::Int, B0::Matrix{Int}, yt::QuantumTorus)
     x  = s.variables[k]
     g  = _g_exponent(s, k, n)
     Bm = B0[1:n, :]
-    terms = Dict{Vector{Int}, _coeff_type(x)}()
+    d = Dict{Vector{Int}, _coeff_type(x)}()
     for (a, c) in x.terms
         alpha = a[(n + 1):(2n)]
         all(>=(0), alpha) || throw(InvalidQuantization(
@@ -123,28 +129,16 @@ function _f_polynomial(s::QuantumSeed, k::Int, n::Int, B0::Matrix{Int})
         a[1:n] == g[1:n] + Bm * alpha || throw(InvalidQuantization(
             "variable $k has a term whose x-block $(a[1:n]) is not " *
             "g + B₀α = $(g[1:n] + Bm * alpha); the separation phenomenon fails"))
-        terms[alpha] = c
+        d[alpha] = c
     end
-    return QuantumTorusElement(quantum_y_torus(s), terms)
+    return _qt_elem(yt, d)
 end
 
-"""
-    quantum_separation_formula(s::QuantumSeed, k::Int) → QuantumTorusElement
-
-Rebuild the `k`-th quantum cluster variable from its g-vector and quantum
-F-polynomial,
-
-    X_k = Σ_α f_α · X^{B̃₀ α + g̃_k}   (normalized basis, g̃_k = (g_k; 0)),
-
-the quantum analogue of the Fomin-Zelevinsky separation of additions.  Equality
-with `s.variables[k]` is the milestone's headline identity, and is exercised as
-an oracle over whole mutation walks.
-"""
 function quantum_separation_formula(s::QuantumSeed, k::Int)
     n, B0 = _principal_data(s)
     _check_mutable(s, k, n)
     g = _g_exponent(s, k, n)
-    f = _f_polynomial(s, k, n, B0)
+    f = _f_polynomial(s, k, n, B0, quantum_y_torus(s))
     out = zero(s.torus)
     for (alpha, c) in f.terms
         out += c * monomial(s.torus, B0 * alpha + g)

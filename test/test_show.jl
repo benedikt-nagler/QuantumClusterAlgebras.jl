@@ -3,7 +3,7 @@
     v = T.v
 
     @testset "show" begin
-        @test sprint(show, T) == "QuantumTorus of rank 2 over Frac(ZZ[v]), v = q^(1/2)"
+        @test sprint(show, T) == "QuantumTorus of rank 2 over ZZ[v, v^-1], v = q^(1/2)"
         @test sprint(show, zero(T)) == "0"
         @test sprint(show, one(T)) == "1"
         @test sprint(show, monomial(T, [1, 0])) == "X[1, 0]"

@@ -74,11 +74,12 @@ _trunc(x, d) = Dict(a => c for (a, c) in x.terms if sum(a) <= d)
         @testset "transported ks_dilog product agrees" begin
             d  = 6
             q  = Quiver(:A, 2)
-            Ty = quantum_y_torus(quantum_seed(q))
+            Ty_laurent = quantum_y_torus(quantum_seed(q))
             cs = _ks_dilog_coeffs(d)
-            # The coefficient rings really are the same object, so transport is
-            # a bare coefficient map with no re-lifting.
-            @test parent(cs[2]) === Ty.field
+            F = parent(cs[2])
+            vf = F(gen(base_ring(F)))
+            Ty = QuantumTorus(lambda_matrix(Ty_laurent), F, vf)
+            @test parent(cs[2]) === coeff_ring(Ty)
             for seq in maximal_green_sequences(Seed(q))
                 γs = ordered_c_vectors(q, seq)
                 P4 = one(Ty)
@@ -89,6 +90,16 @@ _trunc(x, d) = Dict(a => c for (a, c) in x.terms if sum(a) <= d)
                                       truncation_degree = d)
                 @test _trunc(P4, d) == bar(QuantumTorusElement(Ty, P1)).terms
             end
+        end
+
+        @testset "non-injective lattice_map accumulates colliding exponents" begin
+            Tsrc = QuantumTorus(zeros(Int, 2, 2))
+            Tdst = QuantumTorus(zeros(Int, 1, 1))
+            X = gens(Tsrc)
+            M = [1 1]
+            y = lattice_map(X[1] + X[2], Tdst, M)
+            @test y == 2 * gens(Tdst)[1]
+            @test iszero(lattice_map(X[1] - X[2], Tdst, M))
         end
     end
 

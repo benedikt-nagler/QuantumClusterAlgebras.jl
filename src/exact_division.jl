@@ -19,13 +19,35 @@ the lex-largest remainder exponent strictly decreases inside a finite set, so
 the loop always terminates - either with a zero remainder or by leaving the
 box (no exact quotient).
 """
-function divexact_right(a::QuantumTorusElement, b::QuantumTorusElement)
+function _divexact_coeff(num, den)
+    try
+        return divexact(num, den)
+    catch e
+        e isa ArgumentError || rethrow()
+        throw(ExactDivisionFailure(
+            "coefficient $num is not divisible by $den in ZZ[v, v^-1]"))
+    end
+end
+
+function divexact_right(a::QuantumTorusElement{RT, VT},
+                        b::QuantumTorusElement{RT, VT}) where {RT, VT}
     _same_torus(a, b)
     iszero(b) && throw(ExactDivisionFailure("division by zero"))
     T = a.torus
     iszero(a) && return zero(T)
-    # Monomial divisor: multiply by the inverse monomial (always exact).
-    length(b.terms) == 1 && return a * inv(b)
+    # Monomial divisor: fast path.
+    if length(b.terms) == 1
+        (beta, db) = first(b.terms)
+        if is_unit(db)
+            return a * inv(b)
+        end
+        quot = Dict{Vector{Int}, VT}()
+        for (alpha, ca) in a.terms
+            g = alpha - beta
+            quot[g] = _divexact_coeff(ca, db * T.v^_lambda_form(T, g, beta))
+        end
+        return _qt_elem(T, quot)
+    end
 
     m = nvariables(T)
     bkeys = collect(keys(b.terms))
@@ -35,10 +57,10 @@ function divexact_right(a::QuantumTorusElement, b::QuantumTorusElement)
     lo = [minimum(k[i] for k in akeys) - minimum(k[i] for k in bkeys) for i in 1:m]
     hi = [maximum(k[i] for k in akeys) - maximum(k[i] for k in bkeys) for i in 1:m]
 
-    quotient = Dict{Vector{Int}, _coeff_type(a)}()
-    R = a
-    while !iszero(R)
-        astar = maximum(keys(R.terms))
+    quotient = Dict{Vector{Int}, VT}()
+    R = Dict{Vector{Int}, VT}(copy(k) => v for (k, v) in a.terms)
+    while !isempty(R)
+        astar = maximum(keys(R))
         g = astar - bstar
         (all(lo .<= g) && all(g .<= hi)) || throw(ExactDivisionFailure(
             "no exact right quotient - quantum Laurent phenomenon violated: " *
@@ -46,9 +68,20 @@ function divexact_right(a::QuantumTorusElement, b::QuantumTorusElement)
         haskey(quotient, g) && throw(ExactDivisionFailure(
             "quotient exponent revisited - no exact right quotient"))
         # z_g X^g · d* X^{β*} = z_g d* v^{Λ(g,β*)} X^{α*}
-        zg = divexact(R.terms[astar], dstar * T.v^_lambda_form(T, g, bstar))
+        zg = _divexact_coeff(R[astar], dstar * T.v^_lambda_form(T, g, bstar))
         quotient[g] = zg
-        R = R - QuantumTorusElement(T, Dict(g => zg)) * b
+        # Subtract zg X^g * b from R in place without allocating intermediate elements.
+        for (beta, cb) in b.terms
+            key = g + beta
+            sub = zg * cb * T.v^_lambda_form(T, g, beta)
+            acc = get(R, key, nothing)
+            newc = acc === nothing ? -sub : acc - sub
+            if iszero(newc)
+                delete!(R, key)
+            else
+                R[key] = newc
+            end
+        end
     end
-    return QuantumTorusElement(T, quotient)
+    return _qt_elem(T, quotient)
 end

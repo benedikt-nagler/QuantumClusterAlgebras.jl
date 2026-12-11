@@ -134,7 +134,8 @@ end
     # F11 - error paths.
     @testset "errors" begin
         s = quantum_seed(Quiver(:A, 2))
-        @test_throws ClusterAlgebras.InvalidVertex quantum_f_polynomial(s, 3)
+        @test_throws ClusterAlgebras.FrozenVertexMutation quantum_f_polynomial(s, 3)
+        @test_throws ClusterAlgebras.InvalidVertex quantum_f_polynomial(s, 5)
         @test_throws ClusterAlgebras.InvalidVertex quantum_g_vector(s, 0)
         # A pair that is not the canonical principal quantization.
         p = CompatiblePair(Quiver(:A, 2), [0 1; -1 0])

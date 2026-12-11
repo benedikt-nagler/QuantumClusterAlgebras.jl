@@ -4,7 +4,7 @@ using ClusterAlgebras
 using AbstractAlgebra
 using PrecompileTools
 
-import ClusterAlgebras: mutate
+import ClusterAlgebras: mutate, exchange_matrix, symmetrizers, quiver, mutation_path
 import AbstractAlgebra: gens, monomial, divexact_right
 
 include("errors.jl")
@@ -18,10 +18,10 @@ include("quantum_f_polynomial.jl")
 include("specialization.jl")
 include("show.jl")
 
-export QuantumTorus, QuantumTorusElement, monomial, gens, nvariables
+export QuantumTorus, QuantumTorusElement, monomial, gens, nvariables, coeff_ring, terms, torus
 export bar, is_bar_invariant, divexact_right
 export CompatiblePair, is_compatible_pair, exchange_matrix, lambda_matrix, symmetrizers
-export QuantumSeed, quantum_seed, quantum_cluster_variables
+export QuantumSeed, quantum_seed, quantum_cluster_variables, pair, quiver, mutation_path
 export initial_quiver, initial_pair, initial_exchange_matrix
 export lattice_map, quantum_y_torus, quantum_y_hat, evaluate_y_hat
 export quantum_g_vector, quantum_g_vectors, quantum_gmatrix

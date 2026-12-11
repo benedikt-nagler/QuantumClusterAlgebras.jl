@@ -32,10 +32,13 @@
         x = monomial(T, [1, 0]) + v^2 * monomial(T, [0, 1])
         @test classical_limit(x, cluster) == cluster[1] + cluster[2]
 
-        # pole at v = 1 refused
-        pole = divexact(one(T.field), v - 1)
+        # pole at v = 1 refused (for rational-function torus); Laurent torus excludes poles structurally
+        R, vp = polynomial_ring(ZZ, "v")
+        F = fraction_field(R)
+        Tf = QuantumTorus([0 1; -1 0], F, F(vp))
+        pole = divexact(one(F), F(vp) - 1)
         @test_throws InvalidQuantization classical_limit(
-            pole * monomial(T, [1, 0]), cluster)
+            pole * monomial(Tf, [1, 0]), cluster)
         # rank mismatch refused
         @test_throws InvalidQuantization classical_limit(
             monomial(T, [1, 0]), cluster[1:1])

@@ -1,6 +1,6 @@
 function Base.show(io::IO, T::QuantumTorus)
     print(io, "QuantumTorus of rank ", nvariables(T),
-          " over Frac(ZZ[v]), v = q^(1/2)")
+          " over ZZ[v, v^-1], v = q^(1/2)")
 end
 
 function Base.show(io::IO, x::QuantumTorusElement)
@@ -28,13 +28,13 @@ function Base.show(io::IO, x::QuantumTorusElement)
 end
 
 function Base.show(io::IO, p::CompatiblePair)
-    m = p.quiver.n_mutable + p.quiver.n_frozen
-    print(io, "CompatiblePair on ", m, " vertices (", p.quiver.n_mutable,
+    m = nvertices(p.quiver)
+    print(io, "CompatiblePair on ", m, " vertices (", n_mutable(p.quiver),
           " mutable), d = ", p.d)
 end
 
 function Base.show(io::IO, s::QuantumSeed)
     m = length(s.variables)
-    print(io, "QuantumSeed on ", m, " vertices (", s.pair.quiver.n_mutable,
+    print(io, "QuantumSeed on ", m, " vertices (", n_mutable(s.pair.quiver),
           " mutable), mutation path ", s.mutation_path)
 end
